@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stratagem Terminal</title>
+<meta name="claude:search" content="A Helldivers 2 style stratagem terminal. Enter arrow-key codes (arrows or WASD, or the on-screen D-pad) to look up matching stratagems, or pick one from the list to practice its code with big yellow arrows. Horizontal layout with a dark military HUD look, similar to Stratagem Hero.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0f11;--panel:#16191c;--line:#2c3136;--y:#ffe710;--dim:#5b5f63;--txt:#d9dadb;--red:#ff4b3a;--ok:#5dff8a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--txt);font-family:'Barlow Condensed','Arial Narrow',Impact,sans-serif;text-transform:uppercase;letter-spacing:.06em;
+background-image:repeating-linear-gradient(45deg,#ffffff05 0 2px,transparent 2px 8px);overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(300px,36%) 1fr;gap:14px;height:100%;padding:14px}
+.panel{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;min-height:0;position:relative;
+clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.hd{background:var(--y);color:#000;font-weight:800;font-size:20px;padding:6px 14px;display:flex;justify-content:space-between;letter-spacing:.12em}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;color:var(--dim);font:700 15px inherit;font-family:inherit;padding:9px 2px;cursor:pointer;letter-spacing:.08em;text-transform:uppercase}
+.tabs button.on{color:var(--y);box-shadow:inset 0 -3px var(--y)}
+.list{overflow-y:auto;flex:1}
+.it{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #22262a;cursor:pointer;border-left:4px solid transparent}
+.it:hover{background:#1e2226}
+.it.sel{border-left-color:var(--y);background:#26250f}
+.it.off{display:none}
+.it .n{flex:1;font-weight:700;font-size:17px;line-height:1.05}
+.it .m{display:flex;gap:2px}
+.it .m .ar{width:15px;height:15px}
+.ic{width:34px;height:34px;flex:none;background:#000;border:2px solid var(--y);color:var(--y);display:grid;place-items:center;font-weight:800;font-size:15px}
+.ar{fill:var(--y);transform:rotate(var(--r));display:block}
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;min-height:0;text-align:center}
+.cat{color:var(--dim);font-size:16px;letter-spacing:.3em}
+.name{font-size:clamp(28px,5vw,56px);font-weight:800;color:var(--y);line-height:1}
+.row{display:flex;gap:clamp(6px,1.4vw,18px);justify-content:center;flex-wrap:wrap;min-height:clamp(60px,10vw,120px)}
+.row .ar{width:clamp(48px,9vw,110px);height:clamp(48px,9vw,110px);fill:none;stroke:var(--dim);stroke-width:2.5;transition:.12s}
+.row .ar.hit{fill:var(--y);stroke:var(--y);filter:drop-shadow(0 0 10px #ffe71099)}
+.row .ar.next{stroke:var(--y);animation:pl .8s infinite alternate}
+@keyframes pl{to{stroke-width:5}}
+.status{font-size:22px;letter-spacing:.25em;color:var(--dim);min-height:28px}
+.hero.fail .row .ar{fill:var(--red);stroke:var(--red)}
+.hero.fail{animation:sh .35s}
+.hero.fail .status{color:var(--red)}
+.hero.win .status{color:var(--ok)}
+.hero.win .row .ar{fill:var(--ok);stroke:var(--ok);filter:drop-shadow(0 0 12px #5dff8a99)}
+@keyframes sh{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:6px}
+.pad button{background:#0b0c0e;border:2px solid var(--y);cursor:pointer;display:grid;place-items:center;padding:0}
+.pad button:active{background:var(--y)}
+.pad button:active .ar{fill:#000}
+.pad .ar{width:34px;height:34px}
+.pad .u{grid-column:2}.pad .l{grid-row:2;grid-column:1}.pad .d{grid-row:2;grid-column:2}.pad .r{grid-row:2;grid-column:3}
+.clr{background:none;border:1px solid var(--dim);color:var(--txt);font:700 16px inherit;font-family:inherit;letter-spacing:.15em;padding:6px 16px;cursor:pointer;text-transform:uppercase}
+.clr:hover{border-color:var(--y);color:var(--y)}
+@media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:42% 1fr}.pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px)}.hero{gap:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="panel">
+  <div class="hd"><span>STRATAGEMS</span><span id="cnt"></span></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list"></div>
+ </div>
+ <div class="panel">
+  <div class="hd"><span>STRATAGEM INPUT</span><span>SUPER EARTH</span></div>
+  <div class="hero" id="hero">
+   <div class="cat" id="cat"></div>
+   <div class="name" id="name"></div>
+   <div class="row" id="row"></div>
+   <div class="status" id="st"></div>
+   <div class="pad" id="pad"></div>
+   <button class="clr" id="clr">CLEAR / ESC</button>
+  </div>
+ </div>
+</div>
+<script>
+const RAW=`Offensive|Orbital Gatling Barrage|RDLUU
+Offensive|Orbital Airburst Strike|RRR
+Offensive|Orbital 120MM HE Barrage|RRDLRD
+Offensive|Orbital 380MM HE Barrage|RDUULDD
+Offensive|Orbital Walking Barrage|RDRDRD
+Offensive|Orbital Laser|RDURD
+Offensive|Orbital Railcannon Strike|RUDDR
+Offensive|Orbital Precision Strike|RRU
+Offensive|Orbital Gas Strike|RRDR
+Offensive|Orbital EMS Strike|RRLD
+Offensive|Orbital Smoke Strike|RRDU
+Offensive|Eagle Strafing Run|URR
+Offensive|Eagle Airstrike|URDR
+Offensive|Eagle Cluster Bomb|URDDR
+Offensive|Eagle Napalm Airstrike|URDU
+Offensive|Eagle Smoke Strike|URUD
+Offensive|Eagle 110MM Rocket Pods|URUL
+Offensive|Eagle 500kg Bomb|URDDD
+Supply|Machine Gun|DLDUR
+Supply|Anti-Materiel Rifle|DLRUD
+Supply|Stalwart|DLDUUL
+Supply|Expendable Anti-Tank|DDLUR
+Supply|Recoilless Rifle|DLRRL
+Supply|Flamethrower|DLUDU
+Supply|Autocannon|DLDUUR
+Supply|Railgun|DRDULR
+Supply|Spear|DDUDD
+Supply|Grenade Launcher|DLULD
+Supply|Laser Cannon|DLDUL
+Supply|Arc Thrower|DRDULL
+Supply|Supply Pack|DLDUUD
+Supply|Guard Dog Rover|DULURR
+Supply|Guard Dog|DULURD
+Supply|Ballistic Shield|DLDDUL
+Supply|Shield Generator Pack|DULRLR
+Supply|Jump Pack|DUUDU
+Defensive|MG Sentry|DURRU
+Defensive|Gatling Sentry|DURL
+Defensive|Mortar Sentry|DURRD
+Defensive|Autocannon Sentry|DURULU
+Defensive|Rocket Sentry|DURRL
+Defensive|EMS Mortar Sentry|DURDR
+Defensive|Tesla Tower|DURULR
+Defensive|HMG Emplacement|DULRRL
+Defensive|Shield Generator Relay|DDLRLR
+Defensive|Anti-Personnel Minefield|DLUR
+Defensive|Incendiary Mines|DLLD
+Defensive|Anti-Tank Mines|DLUU
+Mission|Reinforce|UDRLU
+Mission|Resupply|DDUR
+Mission|SOS Beacon|UDRU
+Mission|Hellbomb|DULDURDU
+Mission|Super Earth Flag|DUDU
+Mission|Seismic Probe|UULRDD
+Mission|Upload Data|LRUUU
+Mission|Prospecting Drill|DDLRDD
+Mission|SEAF Artillery|RUUD
+Mission|Tectonic Drill|UDUDUD
+Mission|Orbital Illumination Flare|RRLL`;
+const S=RAW.split('\n').map(l=>{const[c,n,k]=l.split('|');return{cat:c,name:n,code:k.split('')}});
+const ROT={U:0,R:90,D:180,L:270};
+const ar=(d,c='')=>`<svg class="ar ${c}" style="--r:${ROT[d]}deg" viewBox="0 0 40 40"><path d="M20 3 L37 24 H26 V37 H14 V24 H3 Z" stroke-linejoin="round"/></svg>`;
+const ini=n=>n.replace(/[^A-Za-z0-9 ]/g,'').split(' ').slice(0,2).map(w=>w[0]).join('');
+const $=id=>document.getElementById(id);
+let tab='All',sel=null,buf=[],lock=false;
+const tabs=['All','Offensive','Supply','Defensive','Mission'];
+$('tabs').innerHTML=tabs.map(t=>`<button data-t="${t}">${t==='All'?'All':t.slice(0,5)}</button>`).join('');
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;render()}};
+$('pad').innerHTML=['U','L','D','R'].map(d=>`<button class="${d.toLowerCase()}" data-d="${d}">${ar(d)}</button>`).join('');
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.d)};
+$('clr').onclick=reset;
+$('list').innerHTML=S.map((s,i)=>`<div class="it" data-i="${i}"><div class="ic">${ini(s.name)}</div><div class="n">${s.name}</div><div class="m">${s.code.map(d=>ar(d)).join('')}</div></div>`).join('');
+$('list').onclick=e=>{const it=e.target.closest('.it');if(!it)return;const s=S[+it.dataset.i];sel=sel===s?null:s;buf=[];lock=false;render()};
+function reset(){sel=null;buf=[];lock=false;render()}
+function flash(c,ms){const h=$('hero');h.classList.remove('fail','win');void h.offsetWidth;h.classList.add(c);setTimeout(()=>h.classList.remove(c),ms)}
+function press(k){
+ if(lock)return;
+ if(sel){
+  if(sel.code[buf.length]===k){buf.push(k);if(buf.length===sel.code.length){lock=true;render('win');setTimeout(()=>{buf=[];lock=false;render()},1000);return}}
+  else{buf=[];render('fail');return}
+ }else{
+  const t=[...buf,k].join('');
+  if(!S.some(s=>s.code.join('').startsWith(t))){buf=[];render('fail');return}
+  buf.push(k);
+ }
+ render();
+}
+function render(fx){
+ const b=buf.join('');
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===tab));
+ const matches=S.filter(s=>s.code.join('').startsWith(b));
+ let shown=0;
+ document.querySelectorAll('.it').forEach((el,i)=>{
+  const s=S[i],ok=(tab==='All'||s.cat===tab)&&(sel||matches.includes(s));
+  el.classList.toggle('off',!ok);el.classList.toggle('sel',s===sel);if(ok)shown++;
+ });
+ $('cnt').textContent=shown;
+ const exact=!sel&&matches.find(s=>s.code.join('')===b);
+ if(sel){
+  $('cat').textContent=sel.cat;$('name').textContent=sel.name;
+  $('row').innerHTML=sel.code.map((d,i)=>ar(d,i<buf.length?'hit':i===buf.length?'next':'')).join('');
+  $('st').textContent=fx==='win'?'STRATAGEM READY':fx==='fail'?'INPUT ERROR':'ENTER CODE';
+ }else{
+  $('cat').textContent=exact?exact.cat:'FREE INPUT';
+  $('name').textContent=exact?exact.name:buf.length?matches.length+' MATCHES':'AWAITING INPUT';
+  $('row').innerHTML=buf.length?buf.map(d=>ar(d,'hit')).join(''):'<span class="cat">USE ARROWS / WASD OR PICK A STRATAGEM</span>';
+  $('st').textContent=fx==='fail'?'NO MATCH':exact?'CODE RECOGNIZED':'';
+ }
+ if(fx)flash(fx,fx==='win'?1000:400);
+}
+const KEYS={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',w:'U',s:'D',a:'L',d:'R',W:'U',S:'D',A:'L',D:'R'};
+addEventListener('keydown',e=>{
+ if(KEYS[e.key]){e.preventDefault();press(KEYS[e.key])}
+ else if(e.key==='Escape')reset();
+ else if(e.key==='Backspace'&&buf.length){buf.pop();render()}
+});
+render();
+</script>
+</body>
+</html>
